@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>超中毒性クリッカー</title>
+
+<style>
+
+body{
+background:#0f0f0f;
+color:white;
+font-family:sans-serif;
+text-align:center;
+}
+
+h1{
+font-size:40px;
+}
+
+#money{
+font-size:50px;
+margin:10px;
+}
+
+button{
+padding:10px 20px;
+margin:5px;
+font-size:18px;
+border:none;
+border-radius:8px;
+background:orange;
+cursor:pointer;
+}
+
+button:hover{
+background:red;
+}
+
+#icon{
+width:120px;
+margin:20px;
+}
+
+#inventory img{
+width:60px;
+margin:6px;
+cursor:pointer;
+}
+
+.shopItem{
+background:#222;
+margin:5px;
+padding:10px;
+border-radius:10px;
+}
+
+.rare{
+color:cyan;
+}
+
+.sr{
+color:magenta;
+}
+
+.ssr{
+color:orange;
+}
+
+.ur{
+color:red;
+font-weight:bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🔥超中毒性クリッカー🔥</h1>
+
+<h2>コイン</h2>
+
+<div id="money">0</div>
+
+<img id="icon" src="https://cdn-icons-png.flaticon.com/512/616/616408.png">
+
+<br>
+
+<button onclick="clickCoin()">クリック</button>
+
+<hr>
+
+<h2>⚡ショップ</h2>
+
+<div id="shop"></div>
+
+<hr>
+
+<h2>🎲ガチャ (200コイン)</h2>
+
+<button onclick="gacha()">ガチャを引く</button>
+
+<div id="gachaResult"></div>
+
+<hr>
+
+<h2>🎒アイコン</h2>
+
+<div id="inventory"></div>
+
+<hr>
+
+<h2>🏆ランキング</h2>
+
+<button onclick="saveScore()">スコア登録</button>
+
+<ol id="ranking"></ol>
+
+<script>
+
+let money = 0
+let clickPower = 1
+let autoClick = 0
+
+let inventory=[]
+
+const icons=[
+
+{name:"ネコ",url:"https://cdn-icons-png.flaticon.com/512/616/616408.png",rate:40,rarity:"N"},
+
+{name:"犬",url:"https://cdn-icons-png.flaticon.com/512/616/616430.png",rate:30,rarity:"R"},
+
+{name:"ドラゴン",url:"https://cdn-icons-png.flaticon.com/512/616/616554.png",rate:15,rarity:"SR"},
+
+{name:"王",url:"https://cdn-icons-png.flaticon.com/512/616/616490.png",rate:10,rarity:"SSR"},
+
+{name:"神",url:"https://cdn-icons-png.flaticon.com/512/616/616494.png",rate:5,rarity:"UR"}
+
+]
+
+const shopItems=[
+
+{name:"クリック強化",cost:50,action:()=>{clickPower++}},
+
+{name:"オートクリック",cost:200,action:()=>{autoClick++}},
+
+{name:"超クリック",cost:1000,action:()=>{clickPower+=10}}
+
+]
+
+function clickCoin(){
+
+money+=clickPower
+
+update()
+
+}
+
+function gacha(){
+
+if(money<200){
+
+alert("コイン不足")
+
+return
+
+}
+
+money-=200
+
+let r=Math.random()*100
+let sum=0
+
+for(let item of icons){
+
+sum+=item.rate
+
+if(r<=sum){
+
+inventory.push(item)
+
+showResult(item)
+
+updateInventory()
+
+break
+
+}
+
+}
+
+update()
+
+}
+
+function showResult(item){
+
+let text=item.name+" GET!"
+
+if(item.rarity=="SR") text="<span class='sr'>"+text+"</span>"
+if(item.rarity=="SSR") text="<span class='ssr'>"+text+"</span>"
+if(item.rarity=="UR") text="<span class='ur'>"+text+"</span>"
+
+document.getElementById("gachaResult").innerHTML=text
+
+}
+
+function update(){
+
+document.getElementById("money").innerText=Math.floor(money)
+
+save()
+
+}
+
+function updateInventory(){
+
+let div=document.getElementById("inventory")
+
+div.innerHTML=""
+
+inventory.forEach((item,i)=>{
+
+let img=document.createElement("img")
+
+img.src=item.url
+
+img.onclick=()=>{
+
+document.getElementById("icon").src=item.url
+
+}
+
+div.appendChild(img)
+
+})
+
+save()
+
+}
+
+function createShop(){
+
+let shop=document.getElementById("shop")
+
+shop.innerHTML=""
+
+shopItems.forEach(item=>{
+
+let div=document.createElement("div")
+
+div.className="shopItem"
+
+let btn=document.createElement("button")
+
+btn.innerText=item.name+" ("+item.cost+")"
+
+btn.onclick=()=>{
+
+if(money>=item.cost){
+
+money-=item.cost
+
+item.action()
+
+update()
+
+}
+
+}
+
+div.appendChild(btn)
+
+shop.appendChild(div)
+
+})
+
+}
+
+function autoLoop(){
+
+money+=autoClick
+
+update()
+
+}
+
+setInterval(autoLoop,1000)
+
+function save(){
+
+localStorage.setItem("money",money)
+
+localStorage.setItem("inventory",JSON.stringify(inventory))
+
+localStorage.setItem("clickPower",clickPower)
+
+localStorage.setItem("autoClick",autoClick)
+
+}
+
+function load(){
+
+money=Number(localStorage.getItem("money"))||0
+
+inventory=JSON.parse(localStorage.getItem("inventory"))||[]
+
+clickPower=Number(localStorage.getItem("clickPower"))||1
+
+autoClick=Number(localStorage.getItem("autoClick"))||0
+
+update()
+
+updateInventory()
+
+}
+
+function saveScore(){
+
+let name=prompt("名前")
+
+if(!name)return
+
+let rank=JSON.parse(localStorage.getItem("ranking"))||[]
+
+rank.push({name:name,score:money})
+
+rank.sort((a,b)=>b.score-a.score)
+
+rank=rank.slice(0,10)
+
+localStorage.setItem("ranking",JSON.stringify(rank))
+
+showRanking()
+
+}
+
+function showRanking(){
+
+let rank=JSON.parse(localStorage.getItem("ranking"))||[]
+
+let ol=document.getElementById("ranking")
+
+ol.innerHTML=""
+
+rank.forEach(r=>{
+
+let li=document.createElement("li")
+
+li.innerText=r.name+" : "+r.score
+
+ol.appendChild(li)
+
+})
+
+}
+
+createShop()
+
+load()
+
+showRanking()
+
+</script>
+
+</body>
+</html>
